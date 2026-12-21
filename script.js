@@ -1396,3 +1396,79 @@ overlay.addEventListener('click', e => { if (e.target === overlay) closeTopOverl
   }
   OVERLAYS.forEach(attach);
 })();
+
+
+/* ============================================
+   ❄ Снегопад (праздничное оформление)
+   Чтобы отключить — поставьте SNOW_ENABLED = false.
+   Не мешает кликам, ставится на паузу в фоновой вкладке,
+   не запускается, если у человека включено «уменьшить движение».
+   ============================================ */
+const SNOW_ENABLED = true;
+(function snowfall(){
+  if (!SNOW_ENABLED) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'snow';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let W = 0, H = 0, dpr = 1, flakes = [], running = false, last = 0, raf = 0, wind = 0, t = 0;
+
+  function target(){ return Math.round(Math.min(90, Math.max(46, window.innerWidth / 14))); }
+  function make(initial){
+    const r = Math.random();
+    const size = r < 0.55 ? 1.8 + Math.random() * 1.4 : r < 0.88 ? 3.2 + Math.random() * 1.6 : 4.8 + Math.random() * 2;
+    return {
+      x: Math.random() * W,
+      y: initial ? Math.random() * H : -10 - Math.random() * 40,
+      r: size,
+      vy: 22 + size * 9 + Math.random() * 18,          // px/сек: крупные падают чуть быстрее
+      sway: 8 + Math.random() * 18,
+      ph: Math.random() * Math.PI * 2,
+      a: 0.8 + Math.random() * 0.2,
+    };
+  }
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = target();
+    while (flakes.length < n) flakes.push(make(true));
+    if (flakes.length > n) flakes.length = n;
+  }
+  function frame(now){
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
+    wind = Math.sin(t * 0.25) * 14;                       // лёгкий дрейф ветра
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes){
+      f.y += f.vy * dt;
+      f.x += (Math.sin(t * 0.9 + f.ph) * f.sway + wind) * dt;
+      if (f.y > H + 10 || f.x < -20 || f.x > W + 20){
+        Object.assign(f, make(false));
+        if (f.x < -20 || f.x > W + 20) f.x = Math.random() * W;
+      }
+      // белая снежинка с тонким розово-серым контуром — видна и на светлом фоне сайта, и на тёмной ленте
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+      ctx.shadowColor = 'rgba(154,42,79,0.6)';
+      ctx.shadowBlur = f.r > 3.5 ? 5 : 3.5;
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function start(){ if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+  function stop(){ running = false; cancelAnimationFrame(raf); }
+
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => { document.hidden ? stop() : start(); });
+  start();
+})();
