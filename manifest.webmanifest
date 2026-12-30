@@ -1,0 +1,13 @@
+{
+  "name": "HOLD LIVE — косметика, Бишкек",
+  "short_name": "HOLD LIVE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FBF5EF",
+  "theme_color": "#CF938B",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
